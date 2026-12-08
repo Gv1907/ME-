@@ -1,0 +1,1031 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dan Patrick Rodolf A. Franada - RPG Character Sheet</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;900&family=VT323&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-dark: #0a0806;
+      --panel-bg: rgba(20, 16, 12, 0.92);
+      --gold-main: #d4af37;
+      --gold-bright: #ffd700;
+      --gold-dark: #8a6d1c;
+      --gold-dim: #4a3b10;
+      --text-main: #f0e6d2;
+      --text-muted: #a69880;
+      --rarity-legendary: #ffaa00;
+      --rarity-unique: #a335ee;
+      --rarity-rare: #4da6ff;
+      --rarity-common: #1eff00;
+      --border-style: 2px solid var(--gold-main);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background-color: var(--bg-dark);
+      color: var(--text-main);
+      font-family: 'Share Tech Mono', monospace;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+      overflow-x: hidden;
+      position: relative;
+    }
+
+    /* Ambient Ember Canvas Background */
+    #ember-canvas {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100vh;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* Main Container Frame */
+    .rpg-frame {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      max-width: 1100px;
+      background: var(--panel-bg);
+      border: 3px solid var(--gold-main);
+      box-shadow: 0 0 25px rgba(212, 175, 55, 0.25), inset 0 0 15px rgba(0, 0, 0, 0.8);
+      border-radius: 4px;
+      padding: 24px;
+      display: grid;
+      grid-template-columns: 320px 1fr;
+      gap: 24px;
+    }
+
+    @media (max-width: 850px) {
+      .rpg-frame {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* Decorative Gold Corners */
+    .rpg-frame::before, .rpg-frame::after {
+      content: '◆';
+      position: absolute;
+      color: var(--gold-bright);
+      font-size: 1.2rem;
+    }
+    .rpg-frame::before { top: 4px; left: 6px; }
+    .rpg-frame::after { top: 4px; right: 6px; }
+
+    /* Header Banner */
+    .header-banner {
+      grid-column: 1 / -1;
+      border-bottom: 2px solid var(--gold-dark);
+      padding-bottom: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .header-title {
+      font-family: 'Cinzel', serif;
+      font-size: 1.8rem;
+      color: var(--gold-bright);
+      text-shadow: 0 0 8px rgba(255, 215, 0, 0.4);
+      letter-spacing: 1px;
+    }
+
+    .header-subtitle {
+      font-size: 0.9rem;
+      color: var(--text-muted);
+    }
+
+    /* Left Sidebar: Character Status */
+    .char-sidebar {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      border-right: 1px solid var(--gold-dim);
+      padding-right: 20px;
+    }
+
+    @media (max-width: 850px) {
+      .char-sidebar {
+        border-right: none;
+        border-bottom: 1px solid var(--gold-dim);
+        padding-right: 0;
+        padding-bottom: 20px;
+      }
+    }
+
+    .avatar-box {
+      width: 100%;
+      height: 240px;
+      border: 2px solid var(--gold-main);
+      background: #000;
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .avatar-box img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .char-info-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      font-size: 0.95rem;
+    }
+
+    .char-info-item {
+      display: flex;
+      justify-content: space-between;
+      border-bottom: 1px dashed var(--gold-dim);
+      padding-bottom: 4px;
+    }
+
+    .char-info-label {
+      color: var(--text-muted);
+    }
+
+    .char-info-val {
+      color: var(--gold-bright);
+      font-weight: bold;
+    }
+
+    /* Stat Radar Canvas Container */
+    .radar-container {
+      background: rgba(0, 0, 0, 0.4);
+      border: 1px solid var(--gold-dim);
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .radar-title {
+      font-family: 'Cinzel', serif;
+      color: var(--gold-main);
+      font-size: 0.9rem;
+      margin-bottom: 6px;
+    }
+
+    /* Right Main Panel */
+    .main-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    /* Navigation Tabs */
+    .nav-tabs {
+      display: flex;
+      gap: 8px;
+      border-bottom: 2px solid var(--gold-dark);
+    }
+
+    .tab-btn {
+      background: transparent;
+      border: 1px solid var(--gold-dim);
+      border-bottom: none;
+      color: var(--text-muted);
+      padding: 8px 16px;
+      font-family: 'Cinzel', serif;
+      font-size: 0.9rem;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .tab-btn:hover {
+      color: var(--gold-bright);
+      border-color: var(--gold-main);
+    }
+
+    .tab-btn.active {
+      background: var(--gold-dim);
+      color: var(--gold-bright);
+      border-color: var(--gold-main);
+      font-weight: bold;
+      box-shadow: 0 -2px 8px rgba(212, 175, 55, 0.3);
+    }
+
+    /* Tab Contents */
+    .tab-content {
+      display: none;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .tab-content.active {
+      display: flex;
+    }
+
+    /* Attribute Bars Grid */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 12px;
+    }
+
+    .stat-card {
+      background: rgba(0, 0, 0, 0.3);
+      border: 1px solid var(--gold-dim);
+      padding: 10px;
+    }
+
+    .stat-header {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 6px;
+      font-size: 0.9rem;
+    }
+
+    .stat-bar-outer {
+      width: 100%;
+      height: 12px;
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid var(--gold-dark);
+      overflow: hidden;
+    }
+
+    .stat-bar-inner {
+      height: 100%;
+      background: linear-gradient(90deg, var(--gold-dark), var(--gold-bright));
+      width: 0%;
+      transition: width 1s ease-out;
+    }
+
+    /* Guild Remarks Box */
+    .remarks-box {
+      background: rgba(10, 8, 6, 0.8);
+      border: 1px solid var(--gold-main);
+      padding: 14px;
+      position: relative;
+    }
+
+    .remarks-title {
+      font-family: 'Cinzel', serif;
+      color: var(--gold-bright);
+      font-size: 1rem;
+      margin-bottom: 8px;
+    }
+
+    .remarks-list {
+      list-style-type: square;
+      padding-left: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 0.9rem;
+      color: var(--text-main);
+    }
+
+    /* Skill Filters & Grid */
+    .skill-filters {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .filter-btn {
+      background: rgba(0, 0, 0, 0.4);
+      border: 1px solid var(--gold-dim);
+      color: var(--text-muted);
+      padding: 4px 10px;
+      font-size: 0.8rem;
+      cursor: pointer;
+    }
+
+    .filter-btn.active, .filter-btn:hover {
+      border-color: var(--gold-main);
+      color: var(--gold-bright);
+    }
+
+    .skills-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      max-height: 480px;
+      overflow-y: auto;
+      padding-right: 6px;
+    }
+
+    /* Scrollbar styling */
+    .skills-list::-webkit-scrollbar {
+      width: 6px;
+    }
+    .skills-list::-webkit-scrollbar-track {
+      background: rgba(0, 0, 0, 0.3);
+    }
+    .skills-list::-webkit-scrollbar-thumb {
+      background: var(--gold-dark);
+    }
+
+    .skill-card {
+      background: rgba(0, 0, 0, 0.4);
+      border: 1px solid var(--gold-dim);
+      padding: 10px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      transition: border-color 0.2s ease;
+    }
+
+    .skill-card:hover {
+      border-color: var(--gold-main);
+    }
+
+    .skill-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .skill-name-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .skill-type-tag {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+    }
+
+    .skill-name {
+      font-weight: bold;
+      color: var(--gold-bright);
+      font-size: 1rem;
+    }
+
+    .badge-rarity {
+      font-size: 0.75rem;
+      font-weight: bold;
+      padding: 2px 6px;
+      border: 1px solid currentColor;
+      text-transform: uppercase;
+    }
+
+    .rarity-legendary { color: var(--rarity-legendary); }
+    .rarity-unique { color: var(--rarity-unique); }
+    .rarity-rare {
+      color: var(--rarity-rare);
+      text-shadow: 0 0 8px rgba(77, 166, 255, 0.8);
+      box-shadow: 0 0 8px rgba(77, 166, 255, 0.45);
+    }
+    .rarity-common { color: var(--rarity-common); }
+
+    .skill-desc {
+      font-size: 0.85rem;
+      color: var(--text-main);
+      line-height: 1.3;
+    }
+
+    .skill-remark {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      font-style: italic;
+      margin-top: 2px;
+    }
+
+    /* Guild Quests / Contact Tab */
+    .quest-board {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .guild-header-block {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      background: rgba(0,0,0,0.4);
+      border: 1px solid var(--gold-dim);
+      padding: 12px;
+    }
+
+    .guild-logo-frame {
+      width: 70px;
+      height: 70px;
+      border: 1px solid var(--gold-main);
+      background: #000;
+      flex-shrink: 0;
+      overflow: hidden;
+    }
+
+    .guild-logo-frame img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .quest-links {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 12px;
+    }
+
+    .quest-card {
+      background: rgba(0, 0, 0, 0.4);
+      border: 1px solid var(--gold-dim);
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      text-decoration: none;
+      color: inherit;
+      transition: all 0.2s ease;
+    }
+
+    .quest-card:hover {
+      border-color: var(--gold-bright);
+      background: rgba(212, 175, 55, 0.08);
+      transform: translateY(-2px);
+    }
+
+    .quest-title {
+      font-family: 'Cinzel', serif;
+      color: var(--gold-bright);
+      font-size: 0.95rem;
+    }
+
+    .quest-desc {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Animated Ember Particles Canvas -->
+  <canvas id="ember-canvas"></canvas>
+
+  <!-- Main Character Frame -->
+  <div class="rpg-frame">
+
+    <!-- Header Banner -->
+    <header class="header-banner">
+      <div>
+        <h1 class="header-title">DAN PATRICK RODOLF A. FRANADA</h1>
+        <div class="header-subtitle">RPG PLAYER STATUS & GUILD PORTFOLIO</div>
+      </div>
+      <div style="text-align: right;">
+        <span style="color: var(--gold-bright); font-size: 0.9rem;">LVL 18</span> | 
+        <span style="color: var(--text-muted); font-size: 0.9rem;">CLASS: NOVICE DEVELOPER</span>
+      </div>
+    </header>
+
+    <!-- Sidebar Info Panel -->
+    <aside class="char-sidebar">
+      
+      <!-- Profile Picture -->
+      <div class="avatar-box">
+        <img id="player-avatar" src="p.JPG" alt="Dan Patrick Rodolf A. Franada Profile Picture">
+      </div>
+
+      <!-- General Info -->
+      <ul class="char-info-list">
+        <li class="char-info-item">
+          <span class="char-info-label">AGE</span>
+          <span class="char-info-val">18</span>
+        </li>
+        <li class="char-info-item">
+          <span class="char-info-label">BIRTHDATE</span>
+          <span class="char-info-val">JUL 19, 2008</span>
+        </li>
+        <li class="char-info-item">
+          <span class="char-info-label">TITLE</span>
+          <span class="char-info-val">NOVICE DEVELOPER</span>
+        </li>
+        <li class="char-info-item">
+          <span class="char-info-label">GUILD</span>
+          <span class="char-info-val">ITPC</span>
+        </li>
+        <li class="char-info-item">
+          <span class="char-info-label">GUILD ROLE</span>
+          <span class="char-info-val" style="font-size: 0.8rem;">TECH & DOCU COMMITTEE</span>
+        </li>
+      </ul>
+
+      <!-- Radar Chart -->
+      <div class="radar-container">
+        <div class="radar-title">STAT CHART</div>
+        <canvas id="radarChart" width="220" height="200"></canvas>
+      </div>
+
+    </aside>
+
+    <!-- Main Dynamic Content Panel -->
+    <main class="main-panel">
+      
+      <!-- Navigation Tabs -->
+      <nav class="nav-tabs">
+        <button class="tab-btn active" onclick="switchTab('stats-tab')">STATS & REMARKS</button>
+        <button class="tab-btn" onclick="switchTab('skills-tab')">SKILLS & PASSIVES</button>
+        <button class="tab-btn" onclick="switchTab('guild-tab')">GUILD QUESTS</button>
+      </nav>
+
+      <!-- TAB 1: STATS & REMARKS -->
+      <div id="stats-tab" class="tab-content active">
+        
+        <h3 style="font-family: 'Cinzel', serif; color: var(--gold-bright); font-size: 1rem;">BASE ATTRIBUTES (MAX 100)</h3>
+        
+        <div class="stats-grid">
+          <div class="stat-card">
+            <div class="stat-header">
+              <span>INTELLIGENCE (INT)</span>
+              <span style="color: var(--gold-bright);">45 / 100</span>
+            </div>
+            <div class="stat-bar-outer"><div class="stat-bar-inner" data-value="45"></div></div>
+          </div>
+
+          <div class="stat-card">
+            <div class="stat-header">
+              <span>DEXTERITY (DEX)</span>
+              <span style="color: var(--gold-bright);">40 / 100</span>
+            </div>
+            <div class="stat-bar-outer"><div class="stat-bar-inner" data-value="40"></div></div>
+          </div>
+
+          <div class="stat-card">
+            <div class="stat-header">
+              <span>VITALITY (VIT)</span>
+              <span style="color: var(--gold-bright);">56 / 100</span>
+            </div>
+            <div class="stat-bar-outer"><div class="stat-bar-inner" data-value="56"></div></div>
+          </div>
+
+          <div class="stat-card">
+            <div class="stat-header">
+              <span>ENDURANCE (END)</span>
+              <span style="color: var(--gold-bright);">59 / 100</span>
+            </div>
+            <div class="stat-bar-outer"><div class="stat-bar-inner" data-value="59"></div></div>
+          </div>
+
+          <div class="stat-card">
+            <div class="stat-header">
+              <span>LUCK (LUK)</span>
+              <span style="color: var(--gold-bright);">10 / 100</span>
+            </div>
+            <div class="stat-bar-outer"><div class="stat-bar-inner" data-value="10"></div></div>
+          </div>
+        </div>
+
+        <!-- Remarks Box -->
+        <div class="remarks-box">
+          <div class="remarks-title">GUILD EVALUATION & REMARKS</div>
+          <ul class="remarks-list">
+            <li><strong>Serious Evaluation:</strong> Demonstrates high resilience under tight deadlines and excels at core logic design within IT documentation frameworks.</li>
+            <li><strong>Combat Note:</strong> Extremely low Luck stat (10) means RNG drops rarely favor him; relies entirely on raw grinding and hyper-focus.</li>
+            <li><strong>Survival Note:</strong> High Endurance (59) and Vitality (56) allow continuous late-night coding sessions fueled by coffee and sheer willpower.</li>
+            <li><strong>Guild Verdict:</strong> Reliable asset for the Tech and Docu Committee. Do not rely on him for lottery tickets or random loot boxes.</li>
+          </ul>
+        </div>
+
+      </div>
+
+      <!-- TAB 2: SKILLS & PASSIVES -->
+      <div id="skills-tab" class="tab-content">
+        
+        <div class="skill-filters">
+          <button class="filter-btn active" onclick="filterSkills('all')">ALL SKILLS</button>
+          <button class="filter-btn" onclick="filterSkills('active')">ACTIVE</button>
+          <button class="filter-btn" onclick="filterSkills('passive')">PASSIVE</button>
+        </div>
+
+        <div class="skills-list" id="skills-container">
+        </div>
+
+      </div>
+
+      <!-- TAB 3: GUILD QUESTS & CONTACTS -->
+      <div id="guild-tab" class="tab-content">
+        
+        <div class="guild-header-block">
+          <div class="guild-logo-frame">
+            <img id="guild-logo" src="ITPC.png" alt="ITPC Guild Logo">
+          </div>
+          <div>
+            <h3 style="font-family: 'Cinzel', serif; color: var(--gold-bright);">IT PROGRAM COUNCIL (ITPC)</h3>
+            <p style="font-size: 0.85rem; color: var(--text-muted);">Official Guild Registry & Communication Channels</p>
+          </div>
+        </div>
+
+        <h3 style="font-family: 'Cinzel', serif; color: var(--gold-bright); font-size: 0.95rem; margin-top: 8px;">COMMUNICATION QUEST BOARDS</h3>
+
+        <div class="quest-links">
+          <a href="https://www.facebook.com/secre.swallowtailnero.1/" target="_blank" class="quest-card">
+            <div class="quest-title">FACEBOOK LINK</div>
+            <div class="quest-desc">Establish direct communication via social network channel.</div>
+          </a>
+
+          <a href="https://www.instagram.com/ghostviper1907/" target="_blank" class="quest-card">
+            <div class="quest-title">INSTAGRAM LINK</div>
+            <div class="quest-desc">Inspect visual logs, gallery updates, and personal records.</div>
+          </a>
+
+          <a href="https://dlsud.edu20.org/profile/user_13723423" target="_blank" class="quest-card">
+            <div class="quest-title">SCHOOLBOOK LINK</div>
+            <div class="quest-desc">Access academic guild portals, quest logs, and institutional submissions.</div>
+          </a>
+        </div>
+
+      </div>
+
+    </main>
+  </div>
+
+  <script>
+    // --- SKILLS DATA (SORTED BY RARITY: LEGENDARY -> UNIQUE -> COMMON) ---
+    const skillsData = [
+      {
+        name: "Hyper focus",
+        type: "passive",
+        rarity: "legendary",
+        desc: "Enters an absolute flow state where background noise and distractions fade out completely, boosting work execution speed by 200%.",
+        remark: "[Developer Remark]: When triggered, do not interrupt. He won't hear you anyway."
+      },
+      {
+        name: "Everything's Fine!",
+        type: "active",
+        rarity: "unique",
+        desc: "Maintains 100% operational efficiency and mental stability even when high pressure or urgent deadlines occur.",
+        remark: "[Developer Remark]: Flame resistance maxed out while the room burns."
+      },
+      {
+        name: "Lives for the thrill!",
+        type: "passive",
+        rarity: "unique",
+        desc: "Passively gains motivation, focus, and energy boosts when facing challenging tasks or high-risk situations.",
+        remark: "[Developer Remark]: Adrenaline junkie energy applied to everyday challenges."
+      },
+      {
+        name: "Acute OCD",
+        type: "passive",
+        rarity: "unique",
+        desc: "Forces absolute meticulousness in file organization, code formatting, and asset alignment until perfect.",
+        remark: "[Developer Remark]: Alignment off by 1 pixel? Its fineeee, 2 times?! Not on his watch."
+      },
+      {
+        name: "Astral Astigmatism",
+        type: "debuff",
+        rarity: "rare",
+        desc: "Causes visual and auditory distortion effects on the user, making it difficult for them to focus or aim accurately, forcing them to wear glasses.",
+        remark: "[Developer Remark]: HAH!Your permanently stuck with glasses."
+      },
+      {
+        name: "Novice Developer",
+        type: "active",
+        rarity: "common",
+        desc: "Demonstrates baseline knowledge of core programming principles, syntax structure, and web fundamentals.",
+        remark: "[Developer Remark]: It prints 'Hello World' reliably and cleanly."
+      },
+      {
+        name: "Novice chef",
+        type: "active",
+        rarity: "common",
+        desc: "Capable of preparing edible meals that safely sustain vital health bars without causing status debuffs.",
+        remark: "[Developer Remark]: Survival cooking unlocked. No poisoning reported yet."
+      },
+      {
+        name: "Beginner motorcyclist",
+        type: "active",
+        rarity: "common",
+        desc: "Basic mastery over starting, balancing, and maneuvering a two-wheeled vehicle through standard traffic.",
+        remark: "[Developer Remark]: Helmet equipped; safety rules strictly followed."
+      },
+      {
+        name: "Bartending & Cocktail Mixing",
+        type: "active",
+        rarity: "common",
+        desc: "Basic knowledge of mixing beverages, measuring proportions, and crafting refreshments.",
+        remark: "[Developer Remark]: Potions mixed accurately for party restoration."
+      },
+      {
+        name: "Served the altar",
+        type: "passive",
+        rarity: "common",
+        desc: "Grants discipline, procedural respect, and steady poise gained through ceremonial service duties.",
+        remark: "[Developer Remark]: Max reverence buff unlocked."
+      },
+      {
+        name: "Beginner vocalist",
+        type: "passive",
+        rarity: "common",
+        desc: "Vocal output produces decent musical notes, providing passive moral support to squad members.",
+        remark: "[Developer Remark]: Good enough for karaoke sessions."
+      },
+      {
+        name: "Beginner Bass guitarist",
+        type: "passive",
+        rarity: "common",
+        desc: "Capable of playing basic bass lines and rhythms, providing foundational musical support to the squad.",
+        remark: "[Developer Remark]: Not quite ready for the stage, but the rhythm is there."
+      },
+      {
+        name: "Warframe veteran",
+        type: "passive",
+        rarity: "common",
+        desc: "Extensive experience in grind heavy mechanics, bullet-jumping muscle memory, and inventory management.",
+        remark: "[Developer Remark]: Hours spent grinding prime parts build ultimate patience."
+      },
+      {
+        name: "Valorant newbie",
+        type: "passive",
+        rarity: "common",
+        desc: "Basic crosshair placement and tactical understanding, currently building recoil control techniques.",
+        remark: "[Developer Remark]: Aim training in progress; spectate with caution."
+      },
+      {
+        name: "Minecraft veteran",
+        type: "passive",
+        rarity: "common",
+        desc: "Advanced spatial awareness, resource management, building architecture, and survival crafting expertise.",
+        remark: "[Developer Remark]: Never digs straight down. True wisdom."
+      },
+      {
+        name: "Fashionista beginner",
+        type: "passive",
+        rarity: "common",
+        desc: "Basic understanding of outfit coordination, color matching, and aesthetic armor assembly.",
+        remark: "[Developer Remark]: Drip stat currently leveling up."
+      },
+      {
+        name: "PC parts familiarity beginner",
+        type: "passive",
+        rarity: "common",
+        desc: "Understands component compatibility, hardware specifications, CPU socket types, and GPU requirements.",
+        remark: "[Developer Remark]: Can spot compatible RAM speeds without melting the motherboard."
+      },
+      {
+        name: "English speaking Fluent",
+        type: "passive",
+        rarity: "common",
+        desc: "Full fluency in verbal and written English, enabling clear communication across international guilds.",
+        remark: "[Developer Remark]: High-tier verbal communication skill."
+      },
+      {
+        name: "Japanese speaking beginner",
+        type: "passive",
+        rarity: "common",
+        desc: "Basic conversational vocabulary and greeting phrases useful for entry-level dialogue.",
+        remark: "[Developer Remark]: Subtitles enabled; learning step-by-step."
+      },
+      {
+        name: "Cardistry beginner",
+        type: "passive",
+        rarity: "common",
+        desc: "Basic finger dexterity allowing fundamental card shuffles, cuts, and visual deck flourishes.",
+        remark: "[Developer Remark]: Sleight of hand training in progress."
+      },
+      {
+        name: "ROTC basic cadet",
+        type: "passive",
+        rarity: "common",
+        desc: "Basic military discipline, squad formations, order compliance, and physical endurance conditioning.",
+        remark: "[Developer Remark]: Attention to detail and order maxed out."
+      },
+      {
+        name: "Basic survivalist",
+        type: "passive",
+        rarity: "common",
+        desc: "Fundamental awareness of resource conservation, emergency preparedness, and outdoor adaptability.",
+        remark: "[Developer Remark]: Prepared for minor apocalypse scenarios."
+      },
+      {
+        name: "Farming skills",
+        type: "passive",
+        rarity: "common",
+        desc: "Basic understanding of soil, plant growth cycles, and crop maintenance for sustained resource yields.",
+        remark: "[Developer Remark]: Green thumb trait in development."
+      },
+      {
+        name: "Basic arithmetic",
+        type: "passive",
+        rarity: "common",
+        desc: "Solid grasp of core mathematical calculations, numerical logic, and quick mental evaluation.",
+        remark: "[Developer Remark]: Fast damage and cost calculation."
+      }
+    ];
+
+    // --- RENDER SKILLS ---
+    function renderSkills(filter = 'all') {
+      const container = document.getElementById('skills-container');
+      container.innerHTML = '';
+
+      const filtered = skillsData.filter(s => filter === 'all' || s.type === filter);
+
+      filtered.forEach(skill => {
+        const card = document.createElement('div');
+        card.className = 'skill-card';
+        card.innerHTML = `
+          <div class="skill-head">
+            <div class="skill-name-group">
+              <span class="skill-type-tag">[${skill.type.toUpperCase()}]</span>
+              <span class="skill-name">${skill.name}</span>
+            </div>
+            <span class="badge-rarity rarity-${skill.rarity}">[${skill.rarity.toUpperCase()}]</span>
+          </div>
+          <div class="skill-desc">${skill.desc}</div>
+          <div class="skill-remark">${skill.remark}</div>
+        `;
+        container.appendChild(card);
+      });
+    }
+
+    function filterSkills(type) {
+      document.querySelectorAll('.filter-btn').forEach(btn => btn.classList.remove('active'));
+      event.target.classList.add('active');
+      renderSkills(type);
+    }
+
+    // --- TAB SWITCHING ---
+    function switchTab(tabId) {
+      document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+      document.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
+      
+      event.target.classList.add('active');
+      document.getElementById(tabId).classList.add('active');
+
+      if (tabId === 'stats-tab') {
+        animateStatBars();
+      }
+    }
+
+    // --- ANIMATE STAT BARS ---
+    function animateStatBars() {
+      const bars = document.querySelectorAll('.stat-bar-inner');
+      bars.forEach(bar => {
+        const val = bar.getAttribute('data-value');
+        bar.style.width = '0%';
+        setTimeout(() => {
+          bar.style.width = val + '%';
+        }, 100);
+      });
+    }
+
+    // --- DRAW RADAR CHART ---
+    function drawRadarChart() {
+      const canvas = document.getElementById('radarChart');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      
+      const width = canvas.width;
+      const height = canvas.height;
+      const centerX = width / 2;
+      const centerY = height / 2 + 5;
+      const radius = 65;
+
+      const stats = [
+        { label: 'INT', val: 45 },
+        { label: 'DEX', val: 40 },
+        { label: 'VIT', val: 56 },
+        { label: 'END', val: 59 },
+        { label: 'LUK', val: 10 }
+      ];
+
+      const numStats = stats.length;
+      const angleStep = (Math.PI * 2) / numStats;
+
+      ctx.clearRect(0, 0, width, height);
+
+      // Draw background grid webs (3 levels)
+      for (let level = 1; level <= 3; level++) {
+        const r = (radius / 3) * level;
+        ctx.beginPath();
+        for (let i = 0; i < numStats; i++) {
+          const angle = i * angleStep - Math.PI / 2;
+          const x = centerX + r * Math.cos(angle);
+          const y = centerY + r * Math.sin(angle);
+          if (i === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        ctx.closePath();
+        ctx.strokeStyle = 'rgba(138, 109, 28, 0.4)';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+      }
+
+      // Draw axis lines & labels
+      ctx.font = '11px "Share Tech Mono", monospace';
+      ctx.fillStyle = '#ffd700';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+
+      for (let i = 0; i < numStats; i++) {
+        const angle = i * angleStep - Math.PI / 2;
+        const x = centerX + radius * Math.cos(angle);
+        const y = centerY + radius * Math.sin(angle);
+
+        ctx.beginPath();
+        ctx.moveTo(centerX, centerY);
+        ctx.lineTo(x, y);
+        ctx.strokeStyle = 'rgba(138, 109, 28, 0.6)';
+        ctx.stroke();
+
+        // Label position
+        const labelX = centerX + (radius + 18) * Math.cos(angle);
+        const labelY = centerY + (radius + 14) * Math.sin(angle);
+        ctx.fillText(`${stats[i].label} (${stats[i].val})`, labelX, labelY);
+      }
+
+      // Draw player stat shape
+      ctx.beginPath();
+      for (let i = 0; i < numStats; i++) {
+        const angle = i * angleStep - Math.PI / 2;
+        const r = (stats[i].val / 100) * radius;
+        const x = centerX + r * Math.cos(angle);
+        const y = centerY + r * Math.sin(angle);
+        if (i === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.closePath();
+
+      ctx.fillStyle = 'rgba(212, 175, 55, 0.35)';
+      ctx.fill();
+      ctx.strokeStyle = '#ffd700';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    }
+
+    // --- ANIMATED GOLDEN EMBER PARTICLES BACKGROUND ---
+    function initEmbers() {
+      const canvas = document.getElementById('ember-canvas');
+      const ctx = canvas.getContext('2d');
+      
+      let width = canvas.width = window.innerWidth;
+      let height = canvas.height = window.innerHeight;
+
+      window.addEventListener('resize', () => {
+        width = canvas.width = window.innerWidth;
+        height = canvas.height = window.innerHeight;
+      });
+
+      const embers = [];
+      const emberCount = 45;
+
+      for (let i = 0; i < emberCount; i++) {
+        embers.push({
+          x: Math.random() * width,
+          y: Math.random() * height,
+          size: Math.random() * 2.5 + 1,
+          speedY: Math.random() * 0.6 + 0.2,
+          speedX: (Math.random() - 0.5) * 0.4,
+          opacity: Math.random() * 0.7 + 0.3
+        });
+      }
+
+      function animate() {
+        ctx.clearRect(0, 0, width, height);
+        
+        embers.forEach(e => {
+          e.y -= e.speedY;
+          e.x += e.speedX;
+
+          if (e.y < -10) {
+            e.y = height + 10;
+            e.x = Math.random() * width;
+          }
+
+          ctx.beginPath();
+          ctx.arc(e.x, e.y, e.size, 0, Math.PI * 2);
+          ctx.fillStyle = `rgba(212, 175, 55, ${e.opacity})`;
+          ctx.shadowBlur = 6;
+          ctx.shadowColor = '#ffd700';
+          ctx.fill();
+        });
+
+        requestAnimationFrame(animate);
+      }
+
+      animate();
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      renderSkills('all');
+      animateStatBars();
+      drawRadarChart();
+      initEmbers();
+    });
+  </script>
+</body>
+</html>
